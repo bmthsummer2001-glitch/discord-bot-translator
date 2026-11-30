@@ -746,11 +746,11 @@ client.once('ready', async (c) => {
   await rest.put(Routes.applicationCommands(c.user.id), { body: commands });
   console.log('Slash commands registered');
 
-  cron.schedule('0 22 * * *', () => {
+  cron.schedule('0 21 * * *', () => {
     console.log('Posting daily schedule...');
     postDailySchedule();
   }, { timezone: 'America/New_York' });
-  console.log('Daily schedule cron job set for 10:00 PM ET');
+  console.log('Daily schedule cron job set for 9:00 PM ET');
 
   // Zombie raid reminders are turned off. To bring them back, remove the // at the start of each line below.
   // cron.schedule('0 12 * * 4', () => {
@@ -765,23 +765,23 @@ client.once('ready', async (c) => {
   // }, { timezone: 'America/New_York' });
   // console.log('Second zombie raid reminder cron job set for 6:30 PM ET on Thursdays');
 
-  cron.schedule('30 4 * * 0', () => {
+  cron.schedule('30 5 * * 0', () => {
     console.log('Posting level 11 bauxite reminder...');
     postLevel11Bauxite();
   }, { timezone: 'America/New_York' });
-  console.log('Level 11 bauxite reminder cron job set for 4:30 AM ET on Sundays');
+  console.log('Level 11 bauxite reminder cron job set for 5:30 AM ET on Sundays');
 
-  cron.schedule('30 10 * * 0', () => {
+  cron.schedule('30 11 * * 0', () => {
     console.log('Posting level 10 bauxite reminder...');
     postLevel10Bauxite();
   }, { timezone: 'America/New_York' });
-  console.log('Level 10 bauxite reminder cron job set for 10:30 AM ET on Sundays');
+  console.log('Level 10 bauxite reminder cron job set for 11:30 AM ET on Sundays');
 
-  cron.schedule('30 16 * * 0', () => {
+  cron.schedule('30 17 * * 0', () => {
     console.log('Posting level 9 bauxite reminder...');
     postLevel9Bauxite();
   }, { timezone: 'America/New_York' });
-  console.log('Level 9 bauxite reminder cron job set for 4:30 PM ET on Sundays');
+  console.log('Level 9 bauxite reminder cron job set for 5:30 PM ET on Sundays');
 });
 
 // Off-topic group: a message in any of these channels goes to all the others.
