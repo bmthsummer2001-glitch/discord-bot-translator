@@ -15,6 +15,7 @@ const ANN_DE = process.env.ANN_DE_CHANNEL_ID;
 const ANN_SK = process.env.ANN_SK_CHANNEL_ID;
 const ANN_FR = process.env.ANN_FR_CHANNEL_ID;
 const ANN_ES = process.env.ANN_ES_CHANNEL_ID;
+const ANN_RU = process.env.ANN_RU_CHANNEL_ID;
 
 // General chat channels
 const GEN_EN = process.env.GEN_EN_CHANNEL_ID;
@@ -22,6 +23,7 @@ const GEN_DE = process.env.GEN_DE_CHANNEL_ID;
 const GEN_SK = process.env.GEN_SK_CHANNEL_ID;
 const GEN_FR = process.env.GEN_FR_CHANNEL_ID;
 const GEN_ES = process.env.GEN_ES_CHANNEL_ID;
+const GEN_RU = process.env.GEN_RU_CHANNEL_ID;
 
 // Dedicated 4-way channel group (EN / DE / ES / SK)
 const CROSS_EN = process.env.CROSS_EN_CHANNEL_ID;
@@ -35,6 +37,7 @@ const OT_DE = process.env.OT_DE_CHANNEL_ID;
 const OT_FR = process.env.OT_FR_CHANNEL_ID;
 const OT_ES = process.env.OT_ES_CHANNEL_ID;
 const OT_SK = process.env.OT_SK_CHANNEL_ID;
+const OT_RU = process.env.OT_RU_CHANNEL_ID;
 
 if (!TOKEN) {
   console.error('Missing DISCORD_BOT_TOKEN');
@@ -44,10 +47,10 @@ if (!TOKEN) {
 // Every channel the bot relays messages between (used to decide when to download attachments).
 const RELAY_CHANNEL_IDS = new Set([
   LEADERSHIP, GERMAN, SLOVAK, LEADERSHIP_SK,
-  ANN_EN, ANN_DE, ANN_SK, ANN_FR, ANN_ES,
-  GEN_EN, GEN_DE, GEN_SK, GEN_FR, GEN_ES,
+  ANN_EN, ANN_DE, ANN_SK, ANN_FR, ANN_ES, ANN_RU,
+  GEN_EN, GEN_DE, GEN_SK, GEN_FR, GEN_ES, GEN_RU,
   CROSS_EN, CROSS_DE, CROSS_ES, CROSS_SK,
-  OT_EN, OT_DE, OT_FR, OT_ES, OT_SK
+  OT_EN, OT_DE, OT_FR, OT_ES, OT_SK, OT_RU
 ].filter(Boolean));
 
 const MYMEMORY_TRANSLATE_URL = 'https://api.mymemory.translated.net/get';
@@ -111,6 +114,7 @@ function retryDelayMs(attempt, retryAfterMs) {
 
 function detectSourceLanguage(text) {
   const lower = text.toLowerCase();
+  if (/[а-яё]/.test(lower)) return 'ru';
   if (/[äöüß]/.test(lower) || /\b(der|die|das|und|nicht|ich|ist|für)\b/.test(lower)) return 'de';
   if (/[áäčďéíĺľňóôŕšťúýž]/.test(lower) || /\b(je|nie|som|že|pre|ako|na|sa)\b/.test(lower)) return 'sk';
   if (/[àâçéèêëîïôùûüÿœ]/.test(lower) || /\b(le|la|les|des|une|est|pour|avec)\b/.test(lower)) return 'fr';
@@ -317,6 +321,7 @@ const LANG_WORDS = {
   es: 'el los las una es por con para se su al lo como más pero sus ya muy sin sobre también hasta hay donde desde todo nos todos les ni ese eso estoy gracias hola está están tengo tiene quiero puedo bien porque cuando ahora aquí así vamos buenos buenas días',
   fr: 'le les des une est pour avec pas sur qui dans nous vous ils elles mais sont être très merci bonjour je il ne ce aussi comme fait',
   de: 'der die das und nicht ich ist für mit ein eine auf auch sich von zu dem wir sie aber wie noch nur wenn oder danke bitte ja nein hallo gut',
+  ru: 'и в не на я что он с как это по но они мы вы она так его все да за из от то бы привет спасибо пожалуйста хорошо сегодня очень можно нет есть',
   sk: 'nie som že pre ako ale mám máš máte ďakujem prosím áno tak už len tu tam sme sú bol bola ahoj'
 };
 const LANG_WORD_SETS = Object.fromEntries(
@@ -326,13 +331,14 @@ const LANG_CHAR_HINTS = [
   ['es', /[ñ¿¡]/gu],
   ['de', /ß/gu],
   ['sk', /[ľĺŕôďťň]/gu],
-  ['fr', /[çœêâîûèùà]/gu]
+  ['fr', /[çœêâîûèùà]/gu],
+  ['ru', /[а-яё]/gu]
 ];
 
 function languageScores(text) {
   const lower = text.toLowerCase();
   const words = lower.match(/\p{L}+/gu) ?? [];
-  const scores = { en: 0, es: 0, fr: 0, de: 0, sk: 0 };
+  const scores = { en: 0, es: 0, fr: 0, de: 0, sk: 0, ru: 0 };
   for (const w of words) {
     for (const lang of Object.keys(scores)) {
       if (LANG_WORD_SETS[lang].has(w)) scores[lang]++;
@@ -633,12 +639,14 @@ async function postDailySchedule() {
       ANN_DE ? 'de' : null,
       ANN_SK ? 'sk' : null,
       ANN_FR ? 'fr' : null,
-      ANN_ES ? 'es' : null
+      ANN_ES ? 'es' : null,
+      ANN_RU ? 'ru' : null
     ]);
     await sendToChannel(ANN_DE, langs[0] || UNAVAILABLE_NOTE, 'ANN_DE');
     await sendToChannel(ANN_SK, langs[1] || UNAVAILABLE_NOTE, 'ANN_SK');
     await sendToChannel(ANN_FR, langs[2] || UNAVAILABLE_NOTE, 'ANN_FR');
     await sendToChannel(ANN_ES, langs[3] || UNAVAILABLE_NOTE, 'ANN_ES');
+    await sendToChannel(ANN_RU, langs[4] || UNAVAILABLE_NOTE, 'ANN_RU');
   } catch (err) {
     console.error('Failed to post daily schedule:', err.message);
   }
@@ -690,12 +698,14 @@ async function postLevel11Bauxite() {
       ANN_DE ? 'de' : null,
       ANN_SK ? 'sk' : null,
       ANN_FR ? 'fr' : null,
-      ANN_ES ? 'es' : null
+      ANN_ES ? 'es' : null,
+      ANN_RU ? 'ru' : null
     ]);
     await sendToChannel(ANN_DE, langs[0] || UNAVAILABLE_NOTE, 'ANN_DE');
     await sendToChannel(ANN_SK, langs[1] || UNAVAILABLE_NOTE, 'ANN_SK');
     await sendToChannel(ANN_FR, langs[2] || UNAVAILABLE_NOTE, 'ANN_FR');
     await sendToChannel(ANN_ES, langs[3] || UNAVAILABLE_NOTE, 'ANN_ES');
+    await sendToChannel(ANN_RU, langs[4] || UNAVAILABLE_NOTE, 'ANN_RU');
   } catch (err) {
     console.error('Failed to post level 11 bauxite reminder:', err.message);
   }
@@ -709,12 +719,14 @@ async function postLevel10Bauxite() {
       ANN_DE ? 'de' : null,
       ANN_SK ? 'sk' : null,
       ANN_FR ? 'fr' : null,
-      ANN_ES ? 'es' : null
+      ANN_ES ? 'es' : null,
+      ANN_RU ? 'ru' : null
     ]);
     await sendToChannel(ANN_DE, langs[0] || UNAVAILABLE_NOTE, 'ANN_DE');
     await sendToChannel(ANN_SK, langs[1] || UNAVAILABLE_NOTE, 'ANN_SK');
     await sendToChannel(ANN_FR, langs[2] || UNAVAILABLE_NOTE, 'ANN_FR');
     await sendToChannel(ANN_ES, langs[3] || UNAVAILABLE_NOTE, 'ANN_ES');
+    await sendToChannel(ANN_RU, langs[4] || UNAVAILABLE_NOTE, 'ANN_RU');
   } catch (err) {
     console.error('Failed to post level 10 bauxite reminder:', err.message);
   }
@@ -728,12 +740,14 @@ async function postLevel9Bauxite() {
       ANN_DE ? 'de' : null,
       ANN_SK ? 'sk' : null,
       ANN_FR ? 'fr' : null,
-      ANN_ES ? 'es' : null
+      ANN_ES ? 'es' : null,
+      ANN_RU ? 'ru' : null
     ]);
     await sendToChannel(ANN_DE, langs[0] || UNAVAILABLE_NOTE, 'ANN_DE');
     await sendToChannel(ANN_SK, langs[1] || UNAVAILABLE_NOTE, 'ANN_SK');
     await sendToChannel(ANN_FR, langs[2] || UNAVAILABLE_NOTE, 'ANN_FR');
     await sendToChannel(ANN_ES, langs[3] || UNAVAILABLE_NOTE, 'ANN_ES');
+    await sendToChannel(ANN_RU, langs[4] || UNAVAILABLE_NOTE, 'ANN_RU');
   } catch (err) {
     console.error('Failed to post level 9 bauxite reminder:', err.message);
   }
@@ -790,7 +804,8 @@ const OT_GROUP = [
   { id: OT_DE, lang: 'de', flag: '🇩🇪', tag: 'DE' },
   { id: OT_FR, lang: 'fr', flag: '🇫🇷', tag: 'FR' },
   { id: OT_ES, lang: 'es', flag: '🇪🇸', tag: 'ES' },
-  { id: OT_SK, lang: 'sk', flag: '🇸🇰', tag: 'SK' }
+  { id: OT_SK, lang: 'sk', flag: '🇸🇰', tag: 'SK' },
+  { id: OT_RU, lang: 'ru', flag: '🇷🇺', tag: 'RU' }
 ].filter(c => c.id);
 
 async function relayOffTopic(msg) {
@@ -978,12 +993,14 @@ async function relayMessage(msg) {
         ANN_DE ? 'de' : null,
         ANN_SK ? 'sk' : null,
         ANN_FR ? 'fr' : null,
-        ANN_ES ? 'es' : null
+        ANN_ES ? 'es' : null,
+        ANN_RU ? 'ru' : null
       ]);
       await sendToChannel(ANN_DE, withBody(header, results[0]), 'ANN_EN→German');
       await sendToChannel(ANN_SK, withBody(header, results[1]), 'ANN_EN→Slovak');
       await sendToChannel(ANN_FR, withBody(header, results[2]), 'ANN_EN→French');
       await sendToChannel(ANN_ES, withBody(header, results[3]), 'ANN_EN→Spanish');
+      await sendToChannel(ANN_RU, withBody(header, results[4]), 'ANN_EN→Russian');
     } catch (err) { console.error('ANN_EN error:', err.message); }
   }
 
@@ -996,12 +1013,14 @@ async function relayMessage(msg) {
         'en',
         ANN_SK ? 'sk' : null,
         ANN_FR ? 'fr' : null,
-        ANN_ES ? 'es' : null
+        ANN_ES ? 'es' : null,
+        ANN_RU ? 'ru' : null
       ]);
       await sendToChannel(ANN_EN, withBody(header, results[0]), 'ANN_DE→English');
       await sendToChannel(ANN_SK, withBody(header, results[1]), 'ANN_DE→Slovak');
       await sendToChannel(ANN_FR, withBody(header, results[2]), 'ANN_DE→French');
       await sendToChannel(ANN_ES, withBody(header, results[3]), 'ANN_DE→Spanish');
+      await sendToChannel(ANN_RU, withBody(header, results[4]), 'ANN_DE→Russian');
     } catch (err) { console.error('ANN_DE error:', err.message); }
   }
 
@@ -1014,12 +1033,14 @@ async function relayMessage(msg) {
         'en',
         ANN_DE ? 'de' : null,
         ANN_FR ? 'fr' : null,
-        ANN_ES ? 'es' : null
+        ANN_ES ? 'es' : null,
+        ANN_RU ? 'ru' : null
       ]);
       await sendToChannel(ANN_EN, withBody(header, results[0]), 'ANN_SK→English');
       await sendToChannel(ANN_DE, withBody(header, results[1]), 'ANN_SK→German');
       await sendToChannel(ANN_FR, withBody(header, results[2]), 'ANN_SK→French');
       await sendToChannel(ANN_ES, withBody(header, results[3]), 'ANN_SK→Spanish');
+      await sendToChannel(ANN_RU, withBody(header, results[4]), 'ANN_SK→Russian');
     } catch (err) { console.error('ANN_SK error:', err.message); }
   }
 
@@ -1032,12 +1053,14 @@ async function relayMessage(msg) {
         'en',
         ANN_DE ? 'de' : null,
         ANN_SK ? 'sk' : null,
-        ANN_ES ? 'es' : null
+        ANN_ES ? 'es' : null,
+        ANN_RU ? 'ru' : null
       ]);
       await sendToChannel(ANN_EN, withBody(header, results[0]), 'ANN_FR→English');
       await sendToChannel(ANN_DE, withBody(header, results[1]), 'ANN_FR→German');
       await sendToChannel(ANN_SK, withBody(header, results[2]), 'ANN_FR→Slovak');
       await sendToChannel(ANN_ES, withBody(header, results[3]), 'ANN_FR→Spanish');
+      await sendToChannel(ANN_RU, withBody(header, results[4]), 'ANN_FR→Russian');
     } catch (err) { console.error('ANN_FR error:', err.message); }
   }
 
@@ -1051,12 +1074,14 @@ async function relayMessage(msg) {
         GEN_DE ? 'de' : null,
         GEN_SK ? 'sk' : null,
         GEN_FR ? 'fr' : null,
-        GEN_ES ? 'es' : null
+        GEN_ES ? 'es' : null,
+        GEN_RU ? 'ru' : null
       ]);
       await sendToChannel(GEN_DE, withBody(header, results[0]), 'GEN_EN→German');
       await sendToChannel(GEN_SK, withBody(header, results[1]), 'GEN_EN→Slovak');
       await sendToChannel(GEN_FR, withBody(header, results[2]), 'GEN_EN→French');
       await sendToChannel(GEN_ES, withBody(header, results[3]), 'GEN_EN→Spanish');
+      await sendToChannel(GEN_RU, withBody(header, results[4]), 'GEN_EN→Russian');
     } catch (err) { console.error('GEN_EN error:', err.message); }
   }
 
@@ -1069,12 +1094,14 @@ async function relayMessage(msg) {
         'en',
         GEN_SK ? 'sk' : null,
         GEN_FR ? 'fr' : null,
-        GEN_ES ? 'es' : null
+        GEN_ES ? 'es' : null,
+        GEN_RU ? 'ru' : null
       ]);
       await sendToChannel(GEN_EN, withBody(header, results[0]), 'GEN_DE→English');
       await sendToChannel(GEN_SK, withBody(header, results[1]), 'GEN_DE→Slovak');
       await sendToChannel(GEN_FR, withBody(header, results[2]), 'GEN_DE→French');
       await sendToChannel(GEN_ES, withBody(header, results[3]), 'GEN_DE→Spanish');
+      await sendToChannel(GEN_RU, withBody(header, results[4]), 'GEN_DE→Russian');
     } catch (err) { console.error('GEN_DE error:', err.message); }
   }
 
@@ -1087,12 +1114,14 @@ async function relayMessage(msg) {
         'en',
         GEN_DE ? 'de' : null,
         GEN_FR ? 'fr' : null,
-        GEN_ES ? 'es' : null
+        GEN_ES ? 'es' : null,
+        GEN_RU ? 'ru' : null
       ]);
       await sendToChannel(GEN_EN, withBody(header, results[0]), 'GEN_SK→English');
       await sendToChannel(GEN_DE, withBody(header, results[1]), 'GEN_SK→German');
       await sendToChannel(GEN_FR, withBody(header, results[2]), 'GEN_SK→French');
       await sendToChannel(GEN_ES, withBody(header, results[3]), 'GEN_SK→Spanish');
+      await sendToChannel(GEN_RU, withBody(header, results[4]), 'GEN_SK→Russian');
     } catch (err) { console.error('GEN_SK error:', err.message); }
   }
 
@@ -1105,12 +1134,14 @@ async function relayMessage(msg) {
         'en',
         GEN_DE ? 'de' : null,
         GEN_SK ? 'sk' : null,
-        GEN_ES ? 'es' : null
+        GEN_ES ? 'es' : null,
+        GEN_RU ? 'ru' : null
       ]);
       await sendToChannel(GEN_EN, withBody(header, results[0]), 'GEN_FR→English');
       await sendToChannel(GEN_DE, withBody(header, results[1]), 'GEN_FR→German');
       await sendToChannel(GEN_SK, withBody(header, results[2]), 'GEN_FR→Slovak');
       await sendToChannel(GEN_ES, withBody(header, results[3]), 'GEN_FR→Spanish');
+      await sendToChannel(GEN_RU, withBody(header, results[4]), 'GEN_FR→Russian');
     } catch (err) { console.error('GEN_FR error:', err.message); }
   }
 
@@ -1123,13 +1154,35 @@ async function relayMessage(msg) {
         'en',
         ANN_DE ? 'de' : null,
         ANN_SK ? 'sk' : null,
-        ANN_FR ? 'fr' : null
+        ANN_FR ? 'fr' : null,
+        ANN_RU ? 'ru' : null
       ]);
       await sendToChannel(ANN_EN, withBody(header, results[0]), 'ANN_ES→English');
       await sendToChannel(ANN_DE, withBody(header, results[1]), 'ANN_ES→German');
       await sendToChannel(ANN_SK, withBody(header, results[2]), 'ANN_ES→Slovak');
       await sendToChannel(ANN_FR, withBody(header, results[3]), 'ANN_ES→French');
+      await sendToChannel(ANN_RU, withBody(header, results[4]), 'ANN_ES→Russian');
     } catch (err) { console.error('ANN_ES error:', err.message); }
+  }
+
+  // ANN_RU -> EN, DE, SK, FR, ES
+  if (msg.channelId === ANN_RU) {
+    const author = msg.member?.displayName || msg.author.username;
+    const header = '🇷🇺 **' + author + '** (RU):';
+    try {
+      const results = await translateTargets(msg.content, 'ru', [
+        'en',
+        ANN_DE ? 'de' : null,
+        ANN_SK ? 'sk' : null,
+        ANN_FR ? 'fr' : null,
+        ANN_ES ? 'es' : null
+      ]);
+      await sendToChannel(ANN_EN, withBody(header, results[0]), 'ANN_RU→English');
+      await sendToChannel(ANN_DE, withBody(header, results[1]), 'ANN_RU→German');
+      await sendToChannel(ANN_SK, withBody(header, results[2]), 'ANN_RU→Slovak');
+      await sendToChannel(ANN_FR, withBody(header, results[3]), 'ANN_RU→French');
+      await sendToChannel(ANN_ES, withBody(header, results[4]), 'ANN_RU→Spanish');
+    } catch (err) { console.error('ANN_RU error:', err.message); }
   }
 
   // GEN_ES -> EN, DE, SK, FR
@@ -1141,13 +1194,35 @@ async function relayMessage(msg) {
         'en',
         GEN_DE ? 'de' : null,
         GEN_SK ? 'sk' : null,
-        GEN_FR ? 'fr' : null
+        GEN_FR ? 'fr' : null,
+        GEN_RU ? 'ru' : null
       ]);
       await sendToChannel(GEN_EN, withBody(header, results[0]), 'GEN_ES→English');
       await sendToChannel(GEN_DE, withBody(header, results[1]), 'GEN_ES→German');
       await sendToChannel(GEN_SK, withBody(header, results[2]), 'GEN_ES→Slovak');
       await sendToChannel(GEN_FR, withBody(header, results[3]), 'GEN_ES→French');
+      await sendToChannel(GEN_RU, withBody(header, results[4]), 'GEN_ES→Russian');
     } catch (err) { console.error('GEN_ES error:', err.message); }
+  }
+
+  // GEN_RU -> EN, DE, SK, FR, ES
+  if (msg.channelId === GEN_RU) {
+    const author = msg.member?.displayName || msg.author.username;
+    const header = '🇷🇺 **' + author + '** (RU):';
+    try {
+      const results = await translateTargets(msg.content, 'ru', [
+        'en',
+        GEN_DE ? 'de' : null,
+        GEN_SK ? 'sk' : null,
+        GEN_FR ? 'fr' : null,
+        GEN_ES ? 'es' : null
+      ]);
+      await sendToChannel(GEN_EN, withBody(header, results[0]), 'GEN_RU→English');
+      await sendToChannel(GEN_DE, withBody(header, results[1]), 'GEN_RU→German');
+      await sendToChannel(GEN_SK, withBody(header, results[2]), 'GEN_RU→Slovak');
+      await sendToChannel(GEN_FR, withBody(header, results[3]), 'GEN_RU→French');
+      await sendToChannel(GEN_ES, withBody(header, results[4]), 'GEN_RU→Spanish');
+    } catch (err) { console.error('GEN_RU error:', err.message); }
   }
 }
 
@@ -1190,12 +1265,13 @@ client.on('interactionCreate', async (interaction) => {
     await interaction.deferReply();
     const msg = 'City Capture is starting now \uD83E\uDD18\uD83C\uDFFB';
     try {
-      const [de, sk, fr, es] = await translateTargets(msg, 'en', ['de', 'sk', 'fr', 'es']);
+      const [de, sk, fr, es, ru] = await translateTargets(msg, 'en', ['de', 'sk', 'fr', 'es', ANN_RU ? 'ru' : null]);
       await sendToChannel(ANN_EN, msg || UNAVAILABLE_NOTE, 'ANN_EN');
       await sendToChannel(ANN_DE, de || UNAVAILABLE_NOTE, 'ANN_DE');
       await sendToChannel(ANN_SK, sk || UNAVAILABLE_NOTE, 'ANN_SK');
       await sendToChannel(ANN_FR, fr || UNAVAILABLE_NOTE, 'ANN_FR');
       await sendToChannel(ANN_ES, es || UNAVAILABLE_NOTE, 'ANN_ES');
+      await sendToChannel(ANN_RU, ru || UNAVAILABLE_NOTE, 'ANN_RU');
       await interaction.editReply('City Capture announcement sent to all channels!');
     } catch (err) {
       await interaction.editReply('Failed to send announcement: ' + err.message);
@@ -1207,12 +1283,13 @@ client.on('interactionCreate', async (interaction) => {
     await interaction.deferReply();
     const msg = 'Zombie raid has started \uD83E\uDDDF';
     try {
-      const [de, sk, fr, es] = await translateTargets(msg, 'en', ['de', 'sk', 'fr', 'es']);
+      const [de, sk, fr, es, ru] = await translateTargets(msg, 'en', ['de', 'sk', 'fr', 'es', ANN_RU ? 'ru' : null]);
       await sendToChannel(ANN_EN, msg || UNAVAILABLE_NOTE, 'ANN_EN');
       await sendToChannel(ANN_DE, de || UNAVAILABLE_NOTE, 'ANN_DE');
       await sendToChannel(ANN_SK, sk || UNAVAILABLE_NOTE, 'ANN_SK');
       await sendToChannel(ANN_FR, fr || UNAVAILABLE_NOTE, 'ANN_FR');
       await sendToChannel(ANN_ES, es || UNAVAILABLE_NOTE, 'ANN_ES');
+      await sendToChannel(ANN_RU, ru || UNAVAILABLE_NOTE, 'ANN_RU');
       await interaction.editReply('Zombie Raid announcement sent to all channels!');
     } catch (err) {
       await interaction.editReply('Failed to send announcement: ' + err.message);
